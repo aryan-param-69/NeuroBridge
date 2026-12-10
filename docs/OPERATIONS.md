@@ -42,8 +42,7 @@ Covers patient identifiers and original EEG files. Not covered: `HMAC_KEY` (sear
 `docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d --build` puts Caddy in front (automatic certificate for `DOMAIN`).
 Set `ENVIRONMENT=production`, `COOKIE_SECURE=true`, `CORS_ORIGINS=https://<DOMAIN>`, `TRUSTED_PROXIES=2` and real secrets in `.env`;
 in production the API refuses to start with weak or missing secrets, without `COOKIE_SECURE`, or with a database URL that has no credentials.
-**Not tested here:** Docker was not available on the development machine, so the compose files and this TLS setup have never been run. Try them on a
-staging host first.
+This setup runs the live demo deployment (`sslip.io` host name). Update it with `bash deploy/update.sh` on the server.
 
 ## 6. Dependency checks (last run for this version)
 - Backend: `pip-audit` on the locked runtime dependencies: no known vulnerabilities.

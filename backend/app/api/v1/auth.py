@@ -1,14 +1,17 @@
 from datetime import timedelta
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
 from pymongo.database import Database
 
 from app.api.deps import get_current_user
 from app.core.config import get_settings
 from app.core.security import (
     create_token,
+    hash_password,
     hash_refresh_token,
     new_refresh_token,
+    validate_password_strength,
     verify_password,
 )
 from app.db.base import as_utc, utcnow
@@ -115,3 +118,26 @@ def logout(request: Request, response: Response, db: Database = Depends(get_db),
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user_out(user)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=1, max_length=256)
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(body: PasswordChange, request: Request, response: Response, db: Database = Depends(get_db),
+                    user: User = Depends(get_current_user)):
+    """Change your own password. All other sessions are signed out and this browser gets a fresh one."""
+    if not verify_password(body.current_password, user.password_hash):
+        write_audit(db, "auth.password_change_failed", user_id=user.id, request=request)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Current password is incorrect")
+    problems = validate_password_strength(body.new_password)
+    if problems:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problems)
+    if body.new_password == body.current_password:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The new password must differ from the current one")
+    users_repo.update(db, user.id, {"password_hash": hash_password(body.new_password)})
+    db.refresh_tokens.update_many({"user_id": user.id, "revoked_at": None}, {"$set": {"revoked_at": utcnow()}})
+    _issue_session(db, user, response)  # replaces this browser's refresh cookie
+    write_audit(db, "auth.password_changed", user_id=user.id, request=request, entity_type="user", entity_id=user.id)

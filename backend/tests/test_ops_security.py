@@ -61,6 +61,19 @@ def test_login_is_rate_limited_per_address_and_429_keeps_security_headers(client
         app.state.limiter.reset()
 
 
+def test_password_change_shares_the_strict_auth_limit(client, monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "rate_limit_enabled", True)
+    monkeypatch.setattr(s, "rate_limit_auth_per_minute", 2)
+    app.state.limiter.reset()
+    try:
+        body = {"current_password": "Wrong-Password-1", "new_password": "Another-Passw0rd-99"}
+        codes = [client.post("/api/v1/auth/password", json=body).status_code for _ in range(3)]
+        assert codes == [401, 401, 429]  # guessing the current password is throttled like login
+    finally:
+        app.state.limiter.reset()
+
+
 # ---------------------------------------------------------------- request ids and readiness
 def test_request_id_is_echoed_when_valid_and_replaced_when_not(client):
     assert client.get("/api/v1/health", headers={"X-Request-ID": "trace-abc12345"}).headers["X-Request-ID"] == "trace-abc12345"

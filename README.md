@@ -9,6 +9,8 @@ database decision: [ADR 0001 (MongoDB)](docs/adr/0001-mongodb-as-primary-databas
 > Research software. It measures and documents; it never diagnoses, and ML outputs are research-only.
 > Motor-imagery decoding is **not** consciousness or CMD detection.
 
+**Live demo:** https://172.198.72.201.sslip.io/ (fictional patients and public EEG only; accounts are created by the admin).
+
 ## Status
 
 | Phase | State |
@@ -27,7 +29,7 @@ database decision: [ADR 0001 (MongoDB)](docs/adr/0001-mongodb-as-primary-databas
 | **P7 Reports** | **Done** (versioned, signed = immutable, SHA-256, HTML export; `test_reports.py`) |
 | **P9 AI analysis** (sedation model in the website, SHAP, uncertainty) | **Done for the sedation model only**, flagged *staging*; never validated on patients (`test_ai_sedation.py`) |
 | Cross-patient pages (Recordings, Assessments, Comparisons, Reports, AI analysis) | Done |
-| P10 hardening (basics) | **Partly done:** per-address rate limiting, readiness check, key rotation, backup/restore with checksums, HTTPS proxy files, dependency audits (see [docs/OPERATIONS.md](docs/OPERATIONS.md)). **Not done:** second factor, Docker/HTTPS never run, security review |
+| P10 hardening (basics) | **Partly done:** per-address rate limiting, readiness check, key rotation, backup/restore with checksums, HTTPS proxy files, dependency audits (see [docs/OPERATIONS.md](docs/OPERATIONS.md)). Docker + HTTPS (Caddy) deployment running on a cloud VM (live demo). **Not done:** second factor, independent security review |
 | Unfamiliar-EEG detector recalibration (model v2) | Done: false flags on unseen sources about 2 % (was 33-47 %); see below |
 | Patient-data pilot (vegetative vs minimally conscious, 42 patients) | Done, **negative result** (AUC 0.56, p = 0.32); see below |
 
@@ -153,7 +155,7 @@ The "unfamiliar EEG" flag of model v2 was recalibrated (next section); it is qui
 .
 ├── backend/            FastAPI service (Python 3.12): auth, patients, EEG upload, processing, features, assessments,
 │   ├── app/              comparisons, AI analysis, reports; app/eeg = signal processing, app/ml = model inference
-│   ├── tests/            331 tests (pytest); needs a local MongoDB
+│   ├── tests/            346 tests (pytest); needs a local MongoDB
 │   └── scripts/          create_user.py, seed_demo.py, backup.py, restore.py, rotate_keys.py
 ├── frontend/           React 19 + TypeScript + Mantine + ECharts single-page app (vitest tests)
 ├── ml/                 offline research workspace (training, validation, reports); never deployed with the app
@@ -164,7 +166,7 @@ The "unfamiliar EEG" flag of model v2 was recalibrated (next section); it is qui
 ├── data/               datasets and caches (git-ignored; fetched by scripts/download_datasets.py)
 ├── scripts/            download_datasets.py (--list shows every dataset, licence and folder)
 ├── docs/               design specification (01-07), ADRs, OPERATIONS.md
-├── docker-compose.yml  MongoDB + API + web (written, not yet run); docker-compose.tls.yml + deploy/Caddyfile add HTTPS (also not run)
+├── docker-compose.yml  MongoDB + API + web; docker-compose.tls.yml + deploy/Caddyfile add HTTPS (both used by the live deployment)
 └── .github/workflows/  CI: backend, frontend, ml
 ```
 
@@ -184,7 +186,7 @@ cd frontend; npm install; npm run dev        # http://localhost:5173
 Quick demo (fictional data only): `$env:NB_DEMO_PASSWORD = "a-long-demo-password"; uv run python -m scripts.seed_demo` in `backend/` creates
 `admin@example.com`, `clinician@example.com` and one fictional patient. Then upload a public EDF (e.g. from PhysioNet EEGMMIDB) in the web app.
 
-Sign in with the e-mail and password you set. **There is no second factor** (it was removed on request): add one again before any real clinical use.
+Sign in with the e-mail and password you set; anyone can change their own password from the top bar (other sessions are signed out), and admins can reset passwords on the Users page. **There is no second factor** (it was removed on request): add one again before any real clinical use.
 Backups, key rotation, rate limits and HTTPS: see [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## Tests
@@ -209,7 +211,7 @@ selection rule, label-permutation test. Results, model registry and out-of-fold 
 - Processing loads a whole recording into memory (guarded by `max_process_bytes`); upload completion still parses the file within the request.
 - Quality assessment samples long recordings (30 s chunks, up to 60 min).
 - Login is password-only (no second factor) with per-account lockout after 5 failures and per-address rate limiting (in memory, per process: it resets on restart and is not shared between workers).
-- Docker/Compose and the HTTPS (Caddy) files are written but **never run** (Docker is not installed here). The CI steps were run locally; the workflow itself has not yet run on GitHub.
+- The Docker/Compose + HTTPS (Caddy) setup runs the live demo on one cloud VM (`deploy/`; guides: [Azure](docs/DEPLOY_FREE_AZURE.md), [Oracle](docs/DEPLOY_FREE_ORACLE.md)); single server, single API process, no replica set. CI runs on GitHub for every push.
 - Model files are pickles: keep `model_dir` writable only by the deployment; the SHA-256 check stops accidental swaps, not a person with write access to both the file and its card.
 - EDF headers often carry a wrong date (the PhysioNet files say 2009): such recordings are flagged on the timeline; the comparison and trend views order by the header date.
 - Set `ENCRYPTION_KEY`, `HMAC_KEY`, `SECRET_KEY` before real use. Losing `ENCRYPTION_KEY` makes identifiers and original recordings unrecoverable. Rotation of `ENCRYPTION_KEY` is supported (`scripts/rotate_keys.py`); rotating `HMAC_KEY` (search tokens) is not automated. Backups never contain keys.

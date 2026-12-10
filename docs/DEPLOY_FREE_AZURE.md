@@ -5,7 +5,7 @@ Parts B-E of the Oracle guide using the differences listed at the end of this fi
 **Demo data only:** the server is on the public internet. Use fictional patients and public EEG files.
 **This is credit, not a free tier:** Azure for Students gives about $100 for 12 months while you are a student. A 2 vCPU / 4 GB server costs roughly
 $30 a month if it runs all the time (aggregator figure for a US region: check the Azure pricing calculator for your region). Stop the server when you do not need it.
-**Untested:** these steps and scripts have never run on a real server. Portal screens change: if a screen differs, follow what Azure shows.
+The `deploy/` scripts these steps use run the live demo. Portal screens change: if a screen differs, follow what Azure shows.
 
 ## Part A: account and server
 ### A1. Activate the student offer

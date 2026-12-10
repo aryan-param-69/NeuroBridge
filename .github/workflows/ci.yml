@@ -31,13 +31,19 @@ jobs:
       MONGO_URL: mongodb://localhost:27017
     defaults: { run: { working-directory: backend } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
         with: { enable-cache: true }
       - run: uv sync --python 3.12 --frozen
       - run: uv run ruff check .
       # Tests that need the public datasets skip themselves: the datasets are not in the repository.
-      - run: uv run pytest -q --cov=app --cov-report=term-missing
+      - name: Tests
+        run: |
+          set -o pipefail
+          uv run pytest -q -rfE --cov=app --cov-report=term-missing 2>&1 | tee "$RUNNER_TEMP/pytest.txt"
+      - name: Show failing tests as annotations
+        if: failure()
+        run: grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/pytest.txt" | head -20 | sed 's/^/::error title=pytest::/' || true
 
   frontend:
     if: github.event_name != 'schedule'
@@ -45,8 +51,8 @@ jobs:
     timeout-minutes: 15
     defaults: { run: { working-directory: frontend } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run lint --if-present
@@ -60,8 +66,8 @@ jobs:
     timeout-minutes: 20
     defaults: { run: { working-directory: ml } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
         with: { enable-cache: true }
       - run: uv sync --python 3.12 --frozen
       - run: uv run ruff check src tests
@@ -71,13 +77,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
       - name: Known vulnerabilities in locked backend runtime dependencies
         run: |
           uv export --project backend --frozen --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/req.txt"
           uvx pip-audit -r "$RUNNER_TEMP/req.txt" --no-deps
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - name: Known vulnerabilities in frontend runtime dependencies
         working-directory: frontend

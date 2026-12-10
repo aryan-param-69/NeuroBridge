@@ -19,8 +19,14 @@ Covers deliverable **11**. REST, JSON, base path `/api/v1`. OpenAPI generated au
 | POST | `/auth/refresh` | Rotate tokens | authenticated |
 | POST | `/auth/logout` | Revoke refresh token | authenticated |
 | GET | `/auth/me` | Current user, roles, permissions | all |
+| POST | `/auth/password` | Change own password (`current_password`, `new_password`); revokes every other session; rate-limited like login | all |
 | GET/POST | `/admin/users` | List / create users | A |
 | PATCH | `/admin/users/{id}` | Update roles, deactivate | A |
+| POST | `/admin/users/{id}/password` | Set a new password for a user (signs them out everywhere) | A |
+| DELETE | `/admin/users/{id}` | Delete an account that authored no records (otherwise `409`: deactivate instead) | A |
+| GET | `/users/directory` | Names and roles of active care-team staff (no e-mail) | C A |
+| GET | `/overview/dashboard` · `/overview/recordings` · `/overview/assessments` · `/overview/reports` | Cross-patient lists for the user's own care-team patients | C T V |
+| GET | `/audit` · `/audit/verify` | Audit log; verify the hash chain | A |
 
 ## Patients
 | Method | Path | Purpose | Roles |

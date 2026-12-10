@@ -1,9 +1,11 @@
 import {
-  BarChart3, ClipboardList, FileText, FlaskConical, GitCompare, LayoutDashboard, ScrollText,
+  ClipboardList, FileText, FlaskConical, GitCompare, LayoutDashboard, ScrollText,
   UserCog, Users, Waves, type LucideIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import ChangePassword from './ChangePassword'
 
 type Item = { to: string; label: string; icon: LucideIcon; ready: boolean; research?: boolean }
 
@@ -35,6 +37,7 @@ function NavItem({ item }: { item: Item }) {
 
 export default function AppShell() {
   const { user, logout, hasRole } = useAuth()
+  const [pwOpen, setPwOpen] = useState(false)
   return (
     <div className="shell">
       <nav className="sidebar" aria-label="Main navigation">
@@ -52,21 +55,27 @@ export default function AppShell() {
             <div className="nav-section">Administration</div>
             <NavItem item={{ to: '/admin/users', label: 'Users', icon: UserCog, ready: true }} />
             <NavItem item={{ to: '/admin/audit', label: 'Audit log', icon: ScrollText, ready: true }} />
-            <NavItem item={{ to: '/admin/settings', label: 'Settings', icon: BarChart3, ready: false }} />
           </>
         )}
-        <div className="sidebar-footer">v0.9.0 · Phases 0–7 + AI</div>
+        <div className="sidebar-footer">Research decision support only</div>
       </nav>
 
       <div className="main">
         <header className="topbar">
           <span>{user?.full_name} <span className="muted">· {user?.roles.join(', ')}</span></span>
-          <button type="button" onClick={() => void logout()}
-            style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', color: 'var(--text)' }}>
-            Sign out
-          </button>
+          <span style={{ display: 'flex', gap: 8 }}>
+            <button type="button" onClick={() => setPwOpen(true)}
+              style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', color: 'var(--text)' }}>
+              Change password
+            </button>
+            <button type="button" onClick={() => void logout()}
+              style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', color: 'var(--text)' }}>
+              Sign out
+            </button>
+          </span>
         </header>
         <main className="content"><Outlet /></main>
+        <ChangePassword opened={pwOpen} onClose={() => setPwOpen(false)} />
       </div>
     </div>
   )

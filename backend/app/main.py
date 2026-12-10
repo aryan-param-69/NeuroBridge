@@ -66,7 +66,7 @@ def create_app() -> FastAPI:
     async def rate_limit(request: Request, call_next):
         path = request.url.path
         if settings.rate_limit_enabled and path.startswith("/api/") and not path.startswith("/api/v1/health"):
-            auth_path = request.method == "POST" and path in ("/api/v1/auth/login", "/api/v1/auth/refresh")
+            auth_path = request.method == "POST" and path in ("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/password")
             limit = settings.rate_limit_auth_per_minute if auth_path else settings.rate_limit_api_per_minute
             wait = app.state.limiter.check(f"{'auth' if auth_path else 'api'}:{client_ip(request, settings.trusted_proxies)}", limit)
             if wait is not None:
@@ -103,7 +103,8 @@ def create_app() -> FastAPI:
     api.include_router(comparisons.router)
     api.include_router(ai.router)
     api.include_router(reports.router)
-    api.include_router(stubs.router)
+    if not settings.is_production:  # Phase-0 access-control probes: development and tests only
+        api.include_router(stubs.router)
 
     @api.get("/health", tags=["system"])
     def health():
