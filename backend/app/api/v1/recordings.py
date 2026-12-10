@@ -373,7 +373,8 @@ def get_signal(
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Processed data not found: give a finished run_id of this recording")
     key = (user.id, recording_id)
     now = time.monotonic()
-    if now - _last_signal_audit.get(key, 0) > SIGNAL_AUDIT_INTERVAL_S:  # one audit row per viewing session
+    last = _last_signal_audit.get(key)
+    if last is None or now - last > SIGNAL_AUDIT_INTERVAL_S:  # one audit row per viewing session (monotonic time may start near 0 at boot)
         _last_signal_audit[key] = now
         audit_patient_access(request, db, user, "recording.signal_view", rec["patient_id"],
                              {"recording": str(recording_id)})

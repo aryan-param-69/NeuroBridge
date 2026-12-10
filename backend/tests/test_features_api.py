@@ -2,6 +2,7 @@
 
 import csv
 import io
+import re
 import uuid
 from pathlib import Path
 
@@ -156,7 +157,9 @@ def test_spectrogram_endpoint(client, team, done):  # noqa: F811
 def test_topomap_endpoint_returns_an_svg_without_channel_names(client, team, done):  # noqa: F811
     r = client.get(f"{API}/runs/{done['id']}/topomap", params={"feature": "abs_power", "band": "alpha"}, headers=H(team, "viewer"))
     assert r.status_code == 200 and r.headers["content-type"] == "image/svg+xml" and r.headers["x-unreviewed"] == "true"
-    assert "<svg" in r.text[:600] and "Fp1" not in r.text and "<script" not in r.text.lower()
+    # the map itself is an embedded base64 PNG whose random letters can spell "Fp1": check only the SVG markup and text
+    markup = re.sub(r"data:image/[a-z]+;base64,[A-Za-z0-9+/=\s]+", "", r.text)
+    assert "<svg" in r.text[:600] and "Fp1" not in markup and "<script" not in r.text.lower()
     assert client.get(f"{API}/runs/{done['id']}/topomap", params={"feature": "rel_power", "band": "beta", "vmin": 0, "vmax": 0.5},
                       headers=H(team, "viewer")).status_code == 200
     for params, code in (({"feature": "asymmetry_abs_power", "band": "alpha"}, 422), ({"feature": "nope"}, 422),

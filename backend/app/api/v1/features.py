@@ -33,8 +33,9 @@ AUDIT_INTERVAL_S = 600
 
 def _throttled_audit(request, db, user, run, action):
     key = (user.id, run["_id"], action)
-    if time.monotonic() - _last_audit.get(key, 0) > AUDIT_INTERVAL_S:
-        _last_audit[key] = time.monotonic()
+    now, last = time.monotonic(), _last_audit.get(key)
+    if last is None or now - last > AUDIT_INTERVAL_S:  # monotonic time may start near 0 at boot: never treat "unseen" as recent
+        _last_audit[key] = now
         audit_patient_access(request, db, user, action, run["patient_id"], {"run": str(run["_id"])})
 
 

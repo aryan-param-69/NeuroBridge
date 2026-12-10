@@ -155,7 +155,7 @@ The "unfamiliar EEG" flag of model v2 was recalibrated (next section); it is qui
 .
 ├── backend/            FastAPI service (Python 3.12): auth, patients, EEG upload, processing, features, assessments,
 │   ├── app/              comparisons, AI analysis, reports; app/eeg = signal processing, app/ml = model inference
-│   ├── tests/            346 tests (pytest); needs a local MongoDB
+│   ├── tests/            347 tests (pytest); needs a local MongoDB
 │   └── scripts/          create_user.py, seed_demo.py, backup.py, restore.py, rotate_keys.py
 ├── frontend/           React 19 + TypeScript + Mantine + ECharts single-page app (vitest tests)
 ├── ml/                 offline research workspace (training, validation, reports); never deployed with the app

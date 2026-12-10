@@ -333,6 +333,17 @@ def test_overview_is_available_and_signal_views_are_audited_once_per_session(cli
     assert n == 1
 
 
+def test_signal_view_is_audited_right_after_boot(client, team, patient, rec, monkeypatch):
+    """time.monotonic() counts from boot on Linux: a fresh server must still audit the first view."""
+    from app.api.v1 import recordings as rec_api
+
+    rec_api._last_signal_audit.clear()
+    monkeypatch.setattr(rec_api.time, "monotonic", lambda: 5.0)
+    sig(client, team, rec["id"], who="tech", start=5)
+    n = get_db().audit_log.count_documents({"action": "recording.signal_view", "patient_id": uuid.UUID(patient["id"])})
+    assert n == 1
+
+
 # ---- Real public data (skipped when the dataset is not on this machine) ---------------------------------------
 
 @pytest.mark.skipif(not REAL_EDF.exists(), reason="EEGMMIDB dataset not available")
